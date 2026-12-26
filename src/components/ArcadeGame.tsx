@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n';
-import { collides, difficulty, GRAVITY, JUMP, PLAYER_X, PLAYER_WIDTH, PLAYER_HEIGHT, OBSTACLE_WIDTH, OBSTACLE_HEIGHT, validNick } from '../helpers/arcade';
+import { advanceArcade, createArcadeState, requestJump, PLAYER_X, PLAYER_WIDTH, PLAYER_HEIGHT, OBSTACLE_WIDTH, OBSTACLE_HEIGHT, validNick } from '../helpers/arcade';
 import './arcade.css';
 import { playArcadeAudio, stopArcadeAudio } from '../helpers/arcadeAudio';
 
@@ -49,7 +49,7 @@ export default function ArcadeGame() {
   const jumpSound = useRef<HTMLAudioElement>(null);
   const mutedRef = useRef(false);
   const [muted, setMuted] = useState(false);
-  const state = useRef({ running: false, y: 0, vy: 0, score: 0, last: 0, spawn: 1, raf: 0, xs: [] as number[] });
+  const state = useRef({ ...createArcadeState(), running: false, last: 0, raf: 0 });
   const runId = useRef(0);
   const savingRef = useRef(false);
   const [phase, setPhase] = useState<'idle' | 'playing' | 'over'>('idle');
@@ -87,7 +87,7 @@ export default function ArcadeGame() {
     if (!mutedRef.current) playArcadeAudio(music.current, true);
     cancelAnimationFrame(state.current.raf);
     const id = ++runId.current;
-    Object.assign(state.current, { running: true, y: 0, vy: 0, score: 0, last: performance.now(), spawn: 1, xs: [] });
+    Object.assign(state.current, createArcadeState(), { running: true, last: performance.now() });
     setScore(0); setPhase('playing'); setToken(''); setSaveState('idle');
     if (player.current) player.current.style.transform = 'translateY(0)';
     if (obstacles.current) obstacles.current.replaceChildren();
@@ -97,20 +97,11 @@ export default function ArcadeGame() {
     const loop = (now: number) => {
       const s = state.current;
       if (!s.running) return;
-      const dt = Math.min(Math.max(0, (now - s.last) / 1000), 0.033);
+      const dt = document.hidden ? 0 : (now - s.last) / 1000;
       s.last = now;
       const width = arena.current?.clientWidth || 600;
-      const d = difficulty(s.score, width);
-      s.vy -= GRAVITY * dt;
-      s.y = Math.max(0, s.y + s.vy * dt);
-      if (s.y === 0) s.vy = 0;
-      s.spawn -= dt;
-      if (s.spawn <= 0) {
-        s.xs.push(width + 30);
-        s.spawn = d.interval + Math.random() * 0.3;
-      }
-      s.xs = s.xs.map(x => x - d.speed * dt).filter(x => x > -40);
-      s.score += dt * 10;
+      const result = advanceArcade(s, dt, width);
+      if (result.jumped && !mutedRef.current) playArcadeAudio(jumpSound.current, true);
       setScore(previous => previous === Math.floor(s.score) ? previous : Math.floor(s.score));
       if (player.current) player.current.style.transform = `translateY(${-s.y}px)`;
       if (obstacles.current) {
@@ -136,7 +127,7 @@ export default function ArcadeGame() {
           el.style.transform = `translateX(${x}px)`;
         });
       }
-      if (s.xs.some(x => collides(x, s.y))) {
+      if (result.hit) {
         stopArcadeAudio(music.current);
         stopArcadeAudio(jumpSound.current);
         s.running = false; setPhase('over'); return;
@@ -147,9 +138,9 @@ export default function ArcadeGame() {
   }, []);
 
   const jump = useCallback(() => {
-    if (state.current.running && state.current.y === 0) {
-      state.current.vy = JUMP;
-      if (!mutedRef.current) playArcadeAudio(jumpSound.current, true);
+    if (state.current.running) {
+      const jumped = requestJump(state.current);
+      if (jumped && !mutedRef.current) playArcadeAudio(jumpSound.current, true);
     }
   }, []);
 
@@ -248,7 +239,9 @@ export default function ArcadeGame() {
       <p role="status">{!token ? t.offline : saveState === 'saved' ? t.saved : saveState === 'error' ? t.failed : saveState === 'rate' ? t.rate : ''}</p>
     </form>}
     </div>
-    <button type="button" className="secondary-button arcade-jump" disabled={phase !== 'playing'} onClick={jump}>{t.jump} ↑</button>
+    <button type="button" className="secondary-button arcade-jump" disabled={phase !== 'playing'}
+      onPointerDown={event => { if (event.button === 0) { event.preventDefault(); jump(); } }}
+      onClick={event => { if (event.detail === 0) jump(); }}>{t.jump} ↑</button>
     {phase === 'over' && <details className="arcade-board">
       <summary>{t.board}</summary>
       {board !== 'ready' ? <p role="status">{board === 'loading' ? t.loading : t.unavailable}</p>
