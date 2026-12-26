@@ -4,26 +4,37 @@ import { readFileSync } from 'node:fs';
 const styles = readFileSync(new URL('../components/ui/MobileRoomJourney.css', import.meta.url), 'utf8');
 const component = readFileSync(new URL('../components/ui/MobileRoomJourney.tsx', import.meta.url), 'utf8');
 
-describe('mobile room stage motion and layout', () => {
-  it('animates room changes only for users who allow motion, without zooming photos', () => {
-    const motion = styles.slice(styles.indexOf('@media (prefers-reduced-motion: no-preference)'), styles.indexOf('@media (prefers-reduced-motion: reduce)'));
-    expect(motion).toContain('animation: room-journey-enter');
-    expect(motion).toContain('animation: room-journey-leave');
-    expect(styles).toContain('@media (prefers-reduced-motion: reduce)');
-    expect(styles).not.toMatch(/scale\(/);
+describe('mobile room scrolling and entrance reveal', () => {
+  it('keeps rooms in normal flow without a fixed-height stage or nested scroll', () => {
+    expect(styles).toMatch(/\.room-journey \{[^}]*display: grid/);
+    expect(styles).toMatch(/\.room-journey-chapter \{[^}]*position: relative/);
+    expect(styles).not.toContain('--stage-height');
+    expect(styles).not.toContain('overflow-y: auto');
+    expect(styles).not.toContain('visibility: hidden');
+    expect(component).not.toContain('inert');
   });
 
-  it('shows one room at a time in a fixed stage', () => {
-    expect(styles).toMatch(/\.room-journey \{[^}]*height: var\(--stage-height/);
-    expect(styles).toMatch(/\.room-journey-chapter \{[^}]*position: absolute/);
-    expect(styles).not.toContain('position: sticky');
-    expect(component).toContain("toggleAttribute('inert', !active)");
+  it('uses native gestures rather than blocking touch and wheel events', () => {
+    expect(component).not.toMatch(/addEventListener\('(wheel|touchmove|touchstart|touchend)'/);
+    expect(component).not.toContain('roomStageTarget');
+    expect(component).toContain("scrollIntoView({ behavior: getScrollBehavior(), block: 'start' })");
   });
 
-  it('changes rooms on swipe and wheel only while the stage is in view, leaving the page scroll otherwise', () => {
-    expect(component).toContain("addEventListener('wheel', onWheel, { passive: false })");
-    expect(component).toContain("addEventListener('touchmove', onTouchMove, { passive: false })");
-    expect(component).toContain('roomStageTarget(');
-    expect(component).toContain('detailsCanScroll(');
+  it('progressively reveals off-screen cards without zoom or blur', () => {
+    expect(component).toContain("typeof IntersectionObserver === 'undefined'");
+    expect(component).toContain('root: scroller');
+    expect(component).toContain('observer?.unobserve(entry.target)');
+    expect(styles).toContain('transition: opacity 600ms ease');
+    expect(styles).toContain('.room-journey-chapter:focus-within');
+    expect(styles).not.toMatch(/scale\(|blur\(/);
+  });
+
+  it('disables reveals and transitions for reduced motion, including preference changes', () => {
+    expect(component).toContain('if (motion.matches) return');
+    expect(component).toContain("motion.addEventListener('change', setup)");
+    expect(component).toContain("motion.removeEventListener('change', setup)");
+    const reduced = styles.slice(styles.indexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(reduced).toContain('opacity: 1; transform: none; transition: none');
+    expect(reduced).toContain('animation: none; transition: none');
   });
 });

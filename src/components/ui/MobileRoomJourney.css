@@ -1,37 +1,27 @@
-/* Mobile rooms: a fixed stage showing one room at a time. Swipes, wheel and the
-   arrow swap the room in place with a short transition (no page scrolling). */
+/* Native vertical scrolling with spacious cards and subtle entrance reveals. */
 .room-journey {
-  position: relative;
-  height: var(--stage-height, 70vh);
+  display: grid;
+  gap: clamp(40px, 8svh, 72px);
   min-width: 0;
-  overflow: clip;
-  overflow-clip-margin: 8px;
-  overscroll-behavior-y: contain;
+  padding-bottom: 48px;
 }
 .room-journey-chapter {
-  position: absolute;
-  inset: 0;
+  position: relative;
   min-width: 0;
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
+  scroll-margin-top: 100px;
 }
-.room-journey-chapter.is-active { z-index: 2; visibility: visible; opacity: 1; pointer-events: auto; }
-.room-journey-chapter.is-leaving { z-index: 1; visibility: visible; }
-.room-journey-cover { height: 100%; }
-.room-journey-live { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .room-journey .room-journey-original {
   width: 100%;
-  height: 100%;
+  height: auto;
   min-height: 0;
   overflow: hidden;
   cursor: default;
   border: 0;
 }
 .room-journey .room-journey-original:hover { transform: none; }
-/* The photo takes the spare space and shrinks first; then long text scrolls inside the card. */
-.room-journey-summary { position: relative; cursor: pointer; display: flex; flex-direction: column; flex: 1 1 0; }
-.room-journey .room-journey-original .room-card-image { flex: 1 1 0; height: auto; min-height: clamp(72px, 14vh, 120px); margin-bottom: 14px; }
+/* Photos and full-length details share the natural page scroll. */
+.room-journey-summary { position: relative; cursor: pointer; display: flex; flex-direction: column; flex: none; }
+.room-journey .room-journey-original .room-card-image { flex: none; height: clamp(180px, 32svh, 300px); min-height: 0; margin-bottom: 14px; }
 .room-journey .room-card-header h2 { margin-bottom: 2px; }
 /* Vignette on the edges only, so the photo blends into the black card while its centre stays clear. */
 .room-journey .room-photo-slideshow::after {
@@ -53,20 +43,11 @@
   display: grid;
   align-content: start;
   gap: 12px;
-  flex: 0 1 auto;
+  flex: none;
   min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior-y: auto;
   margin-top: 12px;
   padding: 0 2px 2px;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--journey-accent) 60%, transparent) transparent;
 }
-/* Fade the last line while there is more text to scroll to. */
-.room-journey-details.is-scrollable:not(.is-scrolled-end) {
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
-}
-.room-journey-details:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Editorial details: a calm description paragraph, then a small spaced label in
    the logo red over the equipment as running text, each item led by a
    logo-red dot, so it fills the card's width. */
@@ -136,32 +117,20 @@
 .room-journey-cue.is-at-end > svg { rotate: 180deg; }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Nudges evenly around its centre so both gaps stay equal on average. */
+  .room-journey-chapter {
+    opacity: 1;
+    transform: none;
+    transition: opacity 600ms ease, transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .room-journey-chapter.is-reveal-pending { opacity: 0; transform: translateY(18px); }
+  .room-journey-chapter:focus-within { opacity: 1; transform: none; }
   .room-journey-cue svg { animation: room-journey-cue-nudge 1.8s ease-in-out infinite; }
-  /* The new room rises a little into place and comes into focus; the previous
-     one drifts the other way and fades. No scaling, so photos never zoom. */
-  /* Sequenced so the two rooms' texts barely overlap: out fast, then in. */
-  .room-journey.has-moved .room-journey-chapter.is-active { animation: room-journey-enter 480ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both; }
-  .room-journey.has-moved .room-journey-chapter.is-leaving { animation: room-journey-leave 200ms cubic-bezier(0.4, 0, 1, 1) both; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .room-journey.has-moved .room-journey-chapter.is-active { animation: room-journey-fade-in 200ms ease both; }
-  .room-journey.has-moved .room-journey-chapter.is-leaving { animation: room-journey-fade-out 200ms ease both; }
+  .room-journey-chapter { opacity: 1; transform: none; transition: none; }
+  .room-journey-cue > svg { animation: none; transition: none; }
 }
-
-@keyframes room-journey-enter {
-  from { opacity: 0; transform: translateY(calc(var(--room-direction, 1) * 36px)); filter: blur(6px); }
-  to { opacity: 1; transform: none; filter: none; }
-}
-
-@keyframes room-journey-leave {
-  from { opacity: 1; transform: none; filter: none; }
-  to { opacity: 0; transform: translateY(calc(var(--room-direction, 1) * -24px)); filter: blur(4px); }
-}
-
-@keyframes room-journey-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes room-journey-fade-out { from { opacity: 1; } to { opacity: 0; } }
 
 @keyframes room-journey-cue-nudge {
   0%, 100% { transform: translateY(-3px); }

@@ -72,10 +72,13 @@ describe('mobile room journey', () => {
     expect(html).not.toContain('aria-hidden="true" class="room-journey-details"');
   });
 
-  it('starts on the first room, keeping the others off screen and hidden from assistive tech', () => {
+  it('keeps every room in reading order and accessible to assistive tech', () => {
     const html = render();
-    expect(html).toContain('class="room-journey-chapter is-active" style="--journey-accent:#d11323" aria-hidden="false"');
-    expect(html).toContain('class="room-journey-chapter" style="--journey-accent:#540099" aria-hidden="true"');
+    expect(html.match(/class="room-journey-chapter"/g)).toHaveLength(rooms.length);
+    expect(html).toContain('style="--journey-accent:#d11323" aria-labelledby="room-cover-red-title"');
+    expect(html).toContain('style="--journey-accent:#540099" aria-labelledby="room-cover-live-title"');
+    expect(html).not.toMatch(/<article[^>]*(aria-hidden|inert)/);
+    expect(html.indexOf('room-cover-red-title')).toBeLessThan(html.indexOf('room-cover-live-title'));
   });
 
   it('adds one bottom "more below" arrow for the whole journey', () => {
