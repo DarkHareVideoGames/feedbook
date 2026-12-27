@@ -13,8 +13,12 @@ describe('404NotFound social page', () => {
     }
     expect(head).toContain('content="Página não encontrada - 404NotFound"');
     expect(head).toContain('content="Joga o nosso jogo e mete o teu nome nos rankings!"');
-    expect(head).toContain('https://www.ensaiosfeedback.pt/404NotFound-social.png');
-    expect(head).toContain('name="twitter:card" content="summary_large_image"');
+    expect(head).toContain('property="og:image" content="https://www.ensaiosfeedback.pt/404NotFound-social-square.png"');
+    expect(head).toContain('name="twitter:image" content="https://www.ensaiosfeedback.pt/404NotFound-social-square.png"');
+    expect(head).toContain('property="og:image:width" content="1200"');
+    expect(head).toContain('property="og:image:height" content="1200"');
+    expect(head).toContain('name="twitter:card" content="summary"');
+    expect(head).not.toContain('404NotFound-social.png');
   });
 
   it('rewrites only the explicit game URL without swallowing genuine 404s', () => {
@@ -26,10 +30,10 @@ describe('404NotFound social page', () => {
     expect(read('../../vite.config.ts')).toContain("'404NotFound.html'");
   });
 
-  it('ships a 1200 by 630 PNG social image', () => {
-    const png = readFileSync(new URL('../../public/404NotFound-social.png', import.meta.url));
+  it('ships a square 1200 by 1200 PNG social image', () => {
+    const png = readFileSync(new URL('../../public/404NotFound-social-square.png', import.meta.url));
     expect(png.subarray(1, 4).toString()).toBe('PNG');
     expect(png.readUInt32BE(16)).toBe(1200);
-    expect(png.readUInt32BE(20)).toBe(630);
+    expect(png.readUInt32BE(20)).toBe(1200);
   });
 });
