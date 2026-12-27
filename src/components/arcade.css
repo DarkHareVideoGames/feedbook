@@ -62,6 +62,14 @@
 .not-found .arcade-board[open] li { min-width: 0; }
 .not-found .arcade-board[open] li span { overflow-wrap: anywhere; }
 .not-found-return { margin-top: 18px; }
+.arcade-share { margin: 8px auto 0; max-width: 760px; }
+.arcade-share-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.arcade-share-actions button { min-height: 44px; padding: 6px 12px; }
+.arcade-share p { margin: 4px 0; font-size: 12px; }
+.arcade-share p:empty { display: none; }
+.arcade-share label { display: grid; gap: 4px; font-size: 12px; }
+.arcade-share input { width: 100%; box-sizing: border-box; padding: 8px; background: #111119; color: #f4d58d; border: 1px solid #73634a; border-radius: 4px; }
+.arcade-share :focus-visible { outline: 3px solid #f4d58d; outline-offset: 3px; }
 .not-found-return a { padding: 6px 12px; min-height: 32px; }
 .not-found-note { margin: 4px 0; font-size: 11px; opacity: 0.7; }
 .not-found-shell .site-footer { margin-top: 4px; padding: 4px 0; }
