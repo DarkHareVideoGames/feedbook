@@ -53,7 +53,7 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      input: ['index.html', 'admin.html', '404.html'],
+      input: ['index.html', 'admin.html', '404.html', '404NotFound.html'],
       output: {
         // Separa as dependencias vendor em chunks proprios. Melhora a cache
         // do browser (cada lib muda menos que o codigo da app) e evita o

@@ -5,6 +5,14 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/404NotFound",
+      "destination": "/404NotFound.html"
+    },
+    {
+      "source": "/404NotFound/",
+      "destination": "/404NotFound.html"
+    },
+    {
       "source": "/admin(.*)",
       "destination": "/admin.html"
     }

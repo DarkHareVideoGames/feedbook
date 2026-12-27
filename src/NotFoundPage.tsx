@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import ArcadeGame from './components/ArcadeGame';
+import ArcadeShare from './components/ArcadeShare';
 import { useI18n } from './i18n';
 import { FOOTER_LINKS } from './constants/footerLinks';
 
@@ -42,6 +43,7 @@ const NotFoundPage: React.FC = () => {
           </h1>
 
           <ArcadeGame />
+          <ArcadeShare />
 
           <div className="not-found-return">
             <a className="primary-button" href="/" style={{ textDecoration: 'none' }}>
